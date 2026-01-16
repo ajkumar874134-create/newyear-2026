@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Happy New Year 2026 🎆</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Animated lustrous background */
+body {
+  background: linear-gradient(270deg, #ff0080, #7928ca, #00c6ff);
+  background-size: 400% 400%;
+  animation: bgMove 10s ease infinite;
+}
+
+@keyframes bgMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+}
+
+/* Center text */
+.center {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: white;
+  pointer-events: none;
+}
+
+h1 {
+  font-size: clamp(1.8rem, 6vw, 3rem);
+  text-transform: uppercase;
+  animation: blink 1.2s infinite, glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes blink {
+  50% { opacity: 0.5; }
+}
+
+@keyframes glow {
+  from {
+    text-shadow: 0 0 10px #fff, 0 0 30px #ffea00;
+  }
+  to {
+    text-shadow: 0 0 20px #fff, 0 0 60px #00eaff;
+  }
+}
+
+p {
+  font-size: clamp(0.9rem, 4vw, 1.2rem);
+  opacity: 0.9;
+}
+
+/* Tap hint */
+.tap-hint {
+  position: fixed;
+  bottom: 20px;
+  width: 100%;
+  text-align: center;
+  color: #fff;
+  font-size: 0.9rem;
+  opacity: 0.8;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.4; }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="center">
+  <h1>🎆 Happy New Year 2026 🎆</h1>
+  <p>Tap anywhere to celebrate ✨</p>
+</div>
+
+<div class="tap-hint">🔊 Tap to play music & fireworks</div>
+
+<!-- 🎵 Background Music -->
+<audio id="music" loop>
+  <!-- Replace with your own music file URL -->
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_5a07f92c7f.mp3?filename=new-year-2022-112194.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const music = document.getElementById("music");
+
+let DPR = Math.min(window.devicePixelRatio || 1, 2);
+let W, H;
+
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resize();
+window.addEventListener("resize", resize);
+
+/* Fireworks performance limits */
+const MAX_PARTICLES = 500;
+let rockets = [];
+let particles = [];
+let musicStarted = false;
+
+class Rocket {
+  constructor(x = Math.random() * W) {
+    this.x = x;
+    this.y = H;
+    this.targetY = Math.random() * H * 0.4;
+    this.color = `hsl(${Math.random() * 360},100%,60%)`;
+  }
+  update() {
+    this.y -= 6;
+    if (this.y <= this.targetY) {
+      explode(this.x, this.y, this.color);
+      return false;
+    }
+    return true;
+  }
+  draw() {
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x, this.y, 3, 3);
+  }
+}
+
+class Particle {
+  constructor(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.vx = (Math.random() - 0.5) * 6;
+    this.vy = (Math.random() - 0.5) * 6;
+    this.life = 60;
+    this.color = color;
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += 0.05;
+    this.life--;
+    return this.life > 0;
+  }
+  draw() {
+    ctx.globalAlpha = this.life / 60;
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x, this.y, 2, 2);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function explode(x, y, color) {
+  for (let i = 0; i < 30 && particles.length < MAX_PARTICLES; i++) {
+    particles.push(new Particle(x, y, color));
+  }
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+
+  rockets = rockets.filter(r => {
+    r.draw();
+    return r.update();
+  });
+
+  particles = particles.filter(p => {
+    p.draw();
+    return p.update();
+  });
+
+  requestAnimationFrame(animate);
+}
+
+/* Auto fireworks */
+setInterval(() => {
+  if (rockets.length < 5) rockets.push(new Rocket());
+}, 900);
+
+/* TAP TO PLAY MUSIC + FIREWORK */
+canvas.addEventListener("pointerdown", e => {
+  rockets.push(new Rocket(e.clientX));
+
+  if (!musicStarted) {
+    music.play().catch(()=>{});
+    musicStarted = true;
+    document.querySelector(".tap-hint").style.display = "none";
+  }
+});
+
+animate();
+</script>
+
+</body>
+</html>
